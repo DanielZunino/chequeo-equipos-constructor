@@ -197,7 +197,7 @@
   function vDocs() {
     if (!TIPOS[S.tipo].km) return '';
     const todo = KD.every(k => estDoc(k) === 'ok');
-    return '<div class="card" id="docs"><h3>📄 Documentos del vehículo</h3><p class="m">' + (todo ? '✅ Tus documentos ya están respaldados y vigentes: no hace falta subirlos otra vez.' : 'Saque una foto o adjunte el PDF de cada documento y anote su vencimiento. Se pide <b>solo esta vez</b>; después el sistema te avisa 15 días antes de que venza.') + '</p>' +
+    return '<div class="card" id="docs"><h3>📄 Documentos del vehículo</h3><p class="m">' + (todo ? '✅ Tus documentos ya están respaldados y vigentes: no hace falta subirlos otra vez.' : 'Saque una foto o adjunte el PDF de cada documento y anote su vencimiento. Se pide <b>solo esta vez</b>; después el sistema le avisa 15 días antes de que venza.') + '</p>' +
       KD.map(k => '<div class="doc" id="doc-' + k + '">' + vDoc(k) + '</div>').join('') + '</div>';
   }
   const pintaDoc = k => { const e = document.getElementById('doc-' + k); if (e) e.innerHTML = vDoc(k); guarda(); };
@@ -266,7 +266,7 @@
     }
     return comprime(file, 1400, 0.72);
   };
-  const upBtns = (k, fn) => '<div class="up"><label class="upb">📷 Sacar foto<input type="file" accept="image/*" capture="environment" class="hide" onchange="' + fn + '(\'' + k + '\',this)"></label><label class="upb">📎 Adjuntar archivo<input type="file" accept="image/*,application/pdf" class="hide" onchange="' + fn + '(\'' + k + '\',this)"></label></div>';
+  const upBtns = (k, fn) => '<div class="up"><label class="upb">📷 Sacar foto<input type="file" accept="image/*" capture="environment" class="hide" onchange="' + fn + '(\'' + k + '\',this)"></label><label class="upb">📎 Adjuntar archivo o foto<input type="file" accept="image/*,application/pdf" class="hide" onchange="' + fn + '(\'' + k + '\',this)"></label></div>';
   const prev = f => !f ? '' : String(f).indexOf('PDF:') === 0 ? '<div class="pdfok">📄 PDF adjunto ✓</div>' : '<img class="upimg" src="data:image/jpeg;base64,' + f + '">';
   const errArch = e => alertaUI(e === 'grande' ? 'El PDF es muy pesado (máximo 8 MB). Saque una foto en su lugar.' : 'No se pudo leer el archivo. Intente de nuevo.');
   vDoc = function (k) {
@@ -284,7 +284,7 @@
     if (!TIPOS[S.tipo] || !TIPOS[S.tipo].km) return '';
     const f = DF[HVK], tit = '<h3>🪪 Certificado de anotaciones vigentes</h3>';
     if (!hvDue() && !f) { const dv = dias(S.hv.vence); return '<div class="card" id="hv">' + tit + '<div class="docok"><b>✅ Al día</b><div class="small mut">Subido el ' + esc(S.hv.f) + ' · se pedirá de nuevo el ' + esc(S.hv.vence) + (dv <= 15 ? ' (en ' + dv + ' días)' : '') + '</div></div></div>'; }
-    return '<div class="card" id="hv">' + tit + '<p class="m">' + (S.hv ? 'Ya pasaron 3 meses desde el último. ' : '') + 'Suba su <b>certificado de anotaciones vigentes</b> (hoja de vida del conductor). Se pide <b>cada 3 meses</b>. Se saca gratis en www.registrocivil.cl.</p>' + upBtns(HVK, 'fotoHV') + (f ? prev(f) : '') + '</div>';
+    return '<div class="card" id="hv">' + tit + '<p class="m">' + (S.hv ? 'Ya pasaron 3 meses desde el último. ' : '') + 'Suba su <b>certificado de anotaciones vigentes</b> (hoja de vida del conductor). Se pide <b>cada 3 meses</b>. Se saca gratis y en línea con su ClaveÚnica.</p><a class="btn gh" href="https://www.chileatiende.gob.cl/fichas/13661-hoja-de-vida-del-conductor" target="_blank" rel="noopener" style="display:block;text-decoration:none;text-align:center;padding:11px;font-size:15px;margin-top:4px">🌐 Sacar mi certificado aquí (gratis)</a><div class="small mut" style="margin-top:6px">Descárguelo y luego súbalo aquí abajo:</div>' + upBtns(HVK, 'fotoHV') + (f ? prev(f) : '') + '</div>';
   }
   window.fotoHV = (k, inp) => { const file = inp.files && inp.files[0]; if (!file) return; leeArchivo(file).then(b => { DF[HVK] = b; const el = document.getElementById('hv'); if (el) el.outerHTML = vHV(); guarda(); VOZ.say('Listo, certificado agregado.'); }).catch(errArch); };
   const _vDocs2 = vDocs; vDocs = function () { return _vDocs2() + vHV(); };
@@ -307,7 +307,7 @@
     const max = L.reduce((m, x) => Math.max(m, x.s), 0), gs = g => /(gerente|encargad[oa])\s+(de\s+)?sucursal/i.test(g.cargo) ? 0 : 1; return L.filter(x => x.s === max).map(x => x.g).sort((p, q) => gs(p) - gs(q));
   }
   const fila = g => { const on = S.rep.indexOf(g.key) >= 0, lock = g.sucursal === 'Todas';
-    return '<div class="who ' + (on ? 'on' : '') + ' ' + (lock ? 'lock' : '') + '" onclick="' + (lock ? '' : 'togRep(\'' + g.key + '\')') + '"><div class="ck">' + (on ? '✓' : '') + '</div><div><b>' + esc(g.nombre) + '</b><span>' + esc(g.cargo) + (g.sucursal && g.sucursal !== 'Todas' ? ' · ' + esc(g.sucursal) : '') + (g.resp ? ' · <b style="color:var(--ok)">su jefatura</b>' : '') + (lock ? ' · recibe siempre el informe' : '') + (!g.mail ? ' · <b style="color:var(--warn)">sin correo en la planilla</b>' : '') + '</span></div></div>'; };
+    return '<div class="who ' + (on ? 'on' : '') + ' ' + (lock ? 'lock' : '') + '" onclick="' + (lock ? '' : 'togRep(\'' + g.key + '\')') + '"><div class="ck">' + (on ? '✓' : '') + '</div><div><b>' + esc(ordena(g.nombre)) + '</b><span>' + esc(g.cargo) + (g.sucursal && g.sucursal !== 'Todas' ? ' · ' + esc(g.sucursal) : '') + (g.resp ? ' · <b style="color:var(--ok)">su jefatura</b>' : '') + (lock ? ' · recibe siempre el informe' : '') + (!g.mail ? ' · <b style="color:var(--warn)">sin correo en la planilla</b>' : '') + '</span></div></div>'; };
   window.vReporte = function () {
     const fijos = (S.enc || []).filter(g => g.sucursal === 'Todas'), suc = deSucursal();
     if (S._repPat !== S.patente) {
@@ -326,7 +326,7 @@
   window.buscaRep = function (q) {
     const box = document.getElementById('repres'); if (!box) return; const Q = tk(q); if (!Q.length || String(q).trim().length < 2) { box.innerHTML = ''; return; }
     const L = (S.enc || []).filter(g => S.rep.indexOf(g.key) < 0 && (() => { const T = tk(g.nombre + ' ' + g.cargo + ' ' + g.sucursal); return Q.every(w => T.some(x => x.indexOf(w) === 0)); })()).slice(0, 8);
-    box.innerHTML = L.length ? L.map(g => '<div class="who" onclick="addRep(\'' + g.key + '\')"><div class="ck" style="color:#16426F;border-color:#16426F">+</div><div><b>' + esc(g.nombre) + '</b><span>' + esc(g.cargo) + (g.sucursal ? ' · ' + esc(g.sucursal) : '') + (!g.mail ? ' · <b style="color:var(--warn)">sin correo</b>' : '') + '</span></div></div>').join('') : '<div class="mut small" style="padding:6px 2px">No se encontró en la nómina.</div>';
+    box.innerHTML = L.length ? L.map(g => '<div class="who" onclick="addRep(\'' + g.key + '\')"><div class="ck" style="color:#16426F;border-color:#16426F">+</div><div><b>' + esc(ordena(g.nombre)) + '</b><span>' + esc(g.cargo) + (g.sucursal ? ' · ' + esc(g.sucursal) : '') + (!g.mail ? ' · <b style="color:var(--warn)">sin correo</b>' : '') + '</span></div></div>').join('') : '<div class="mut small" style="padding:6px 2px">No se encontró en la nómina.</div>';
   };
   window.addRep = function (k) {
     if (S.rep.indexOf(k) < 0) S.rep.push(k);
@@ -335,6 +335,20 @@
     const b = document.getElementById('busca'); if (b) b.value = ''; const r = document.getElementById('repres'); if (r) r.innerHTML = '';
     guarda(); VOZ.say('Agregado.');
   };
+
+
+  // ---------- nombres: la nómina viene como Apellido Apellido Nombre(s) -> "Orlando Medina"
+  const esDaniel = n => /^daniel zunino urrutia$/i.test(String(n || '').trim());
+  const pila = n => { const w = String(n || '').trim().split(/\s+/); return esDaniel(n) ? 'Daniel Zunino' : w.length > 2 ? w[2] + ' ' + w[0] : w.join(' '); };
+  const ordena = n => { const w = String(n || '').trim().split(/\s+/); return esDaniel(n) || w.length < 3 ? String(n || '') : w.slice(2).join(' ') + ' ' + w.slice(0, 2).join(' '); };
+  const _vOp3 = window.vOperador;
+  window.vOperador = function () { let h = _vOp3(); const p = S.persona; if (!p) return h;
+    h = h.replace('¡Hola, ' + esc(p.nombre.split(' ')[0]) + '!', '¡Hola, ' + esc(pila(p.nombre)) + '!');
+    // Mi equipo de siempre: opción de descartarlo
+    h = h.replace('<h3>⚡ Mi equipo de siempre</h3>', '<div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0;flex:1">⚡ Mi equipo de siempre</h3><button class="why" onclick="descartaEquipo()">✕ Descartar</button></div><div style="height:8px"></div>');
+    return h; };
+  window.descartaEquipo = function () { try { localStorage.removeItem('cc_ult_' + rutKey(S.rut)); } catch (e) {} render(); VOZ.say('Listo. Elija el equipo que va a revisar.'); };
+  const _say3 = VOZ.say; VOZ.say = function (t, e) { if (S.persona && typeof t === 'string') { const f = S.persona.nombre.split(' ')[0]; if (t.indexOf('Hola ' + f + '.') === 0) t = 'Hola ' + pila(S.persona.nombre) + '.' + t.slice(('Hola ' + f + '.').length); } return _say3(t, e); };
 
   render();
 })();
