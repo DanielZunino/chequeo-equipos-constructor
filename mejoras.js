@@ -400,5 +400,56 @@
   setInterval(ponMano, 600); addEventListener('scroll', ponMano, { passive: true }); addEventListener('resize', ponMano);
   document.addEventListener('click', () => setTimeout(ponMano, 60), true); document.addEventListener('input', () => setTimeout(ponMano, 60), true);
 
+
+  // ---------- certificado: fecha del certificado + declaración de anotaciones (si tiene, explicación obligatoria y alerta)
+  const stH = document.createElement('style'); stH.textContent = '.upb.sel{border-style:solid;border-color:#16426F;background:#EEF4FB}.upb.sel.si{border-color:#E65100;background:#FFF0E0;color:#E65100}'; document.head.appendChild(stH);
+  window.hvAnot = true;
+  vHV = function () {
+    if (!TIPOS[S.tipo] || !TIPOS[S.tipo].km) return '';
+    const f = DF[HVK], tit = '<h3>🪪 Certificado de anotaciones vigentes</h3>';
+    if (!hvDue() && !f) { const dv = dias(S.hv.vence), an = /^s/i.test(S.hv.an || '');
+      return '<div class="card" id="hv">' + tit + '<div class="' + (an ? 'docw' : 'docok') + '"><b>' + (an ? '⚠️ Al día · con anotaciones declaradas' : '✅ Al día') + '</b><div class="small mut">Certificado del ' + esc(S.hv.fc || S.hv.f) + ' · se pedirá de nuevo el ' + esc(S.hv.vence) + (dv <= 15 ? ' (en ' + dv + ' días)' : '') + '</div>' + (an && S.hv.ex ? '<div class="small" style="margin-top:4px">Explicación: ' + esc(S.hv.ex) + '</div>' : '') + '</div></div>'; }
+    const an = S.hvAn;
+    return '<div class="card" id="hv">' + tit + '<p class="m">' + (S.hv ? 'Ya pasaron 3 meses desde el último. ' : '') + 'Suba su <b>certificado de anotaciones vigentes</b> (hoja de vida del conductor). Se pide <b>cada 3 meses</b>. Se saca gratis y en línea con su ClaveÚnica.</p>' +
+      '<a class="btn gh" href="https://www.chileatiende.gob.cl/fichas/13661-hoja-de-vida-del-conductor" target="_blank" rel="noopener" style="display:block;text-decoration:none;text-align:center;padding:11px;font-size:15px;margin-top:4px">🌐 Sacar mi certificado aquí (gratis)</a><div class="small mut" style="margin-top:6px">Descárguelo y luego súbalo aquí abajo:</div>' +
+      upBtns(HVK, 'fotoHV') + (f ? prev(f) : '') +
+      '<label class="l">Fecha del certificado</label><input type="date" id="hvf" value="' + iso(S.hvF) + '" onchange="hvFecha(this.value)">' +
+      '<label class="l">¿El certificado tiene anotaciones?</label><div class="up" id="hvan"><button type="button" class="upb' + (an === 'no' ? ' sel' : '') + '" onclick="hvAn(\'no\')">✅ No tiene</button><button type="button" class="upb' + (an === 'si' ? ' sel si' : '') + '" onclick="hvAn(\'si\')">⚠️ Sí tiene</button></div>' +
+      (an === 'si' ? '<label class="l">Explique sus anotaciones (obligatorio)</label><textarea id="hvex" placeholder="Por ejemplo: parte por exceso de velocidad del año 2024, ya pagado" oninput="S.hvEx=this.value;guarda()">' + esc(S.hvEx || '') + '</textarea><div class="info w" style="margin-top:6px">⚠️ Esto quedará como alerta en el informe para su jefatura.</div>' : '') + '</div>';
+  };
+  const pintaHV = () => { const el = document.getElementById('hv'); if (el) el.outerHTML = vHV(); guarda(); };
+  window.hvFecha = v => { S.hvF = v ? dd(aFecha(v)) : ''; guarda(); const dv = dias(S.hvF);
+    if (dv != null && dv < -90) alertaUI('Ese certificado tiene más de 3 meses. Saque uno nuevo con el botón de arriba.'); else if (dv != null && dv > 0) alertaUI('La fecha del certificado no puede ser futura.'); };
+  window.hvAn = x => { S.hvAn = x; pintaHV(); if (x === 'si') { VOZ.say('Explique brevemente sus anotaciones. Quedará como alerta en el informe.'); setTimeout(() => { const t = document.getElementById('hvex'); if (t) t.focus({ preventScroll: true }); }, 200); } else VOZ.say('Perfecto.'); };
+  const _hvOut3 = window.hvOut;
+  window.hvOut = () => { const o = _hvOut3(); if (!o) return o; const fc = aFecha(S.hvF) || new Date();
+    o.fecha = S.hvF; o.an = S.hvAn; o.ex = S.hvAn === 'si' ? (S.hvEx || '').trim() : '';
+    S.hv = Object.assign({}, S.hv, { fc: dd(fc), an: S.hvAn === 'si' ? 'Sí' : 'No', ex: o.ex, vence: dd(new Date(fc.getTime() + 90 * 864e5)) }); S.hvF = ''; S.hvAn = ''; S.hvEx = ''; return o; };
+  const _val3 = window.validar;
+  window.validar = function () { const e = _val3(); if (e) return e;
+    if (S.paso === 2 && TIPOS[S.tipo] && TIPOS[S.tipo].km && hvDue()) { const dv = dias(S.hvF), ir = id => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+      if (!S.hvF) { ir('hvf'); return 'Indique la fecha del certificado de anotaciones.'; }
+      if (dv < -90) { ir('hvf'); return 'El certificado tiene más de 3 meses: saque uno nuevo.'; }
+      if (dv > 0) { ir('hvf'); return 'La fecha del certificado no puede ser futura.'; }
+      if (!S.hvAn) { ir('hvan'); return 'Indique si el certificado tiene anotaciones.'; }
+      if (S.hvAn === 'si' && !(S.hvEx || '').trim()) { ir('hvex'); return 'Explique las anotaciones del certificado.'; } }
+    return ''; };
+  const _ev3 = window.evaluar;
+  window.evaluar = function () {
+    const E = _ev3(); if (!TIPOS[S.tipo] || !TIPOS[S.tipo].km) return E;
+    if (hvDue() || DF[HVK]) { if (S.hvAn === 'si') E.al.push({ nivel: 'Media', item: 'Conductor declara anotaciones en su hoja de vida', det: (S.hvEx || '').trim() }); }
+    else if (S.hv && /^s/i.test(S.hv.an || '')) E.al.push({ nivel: 'Leve', item: 'Conductor con anotaciones declaradas (certificado del ' + (S.hv.fc || S.hv.f) + ')', det: S.hv.ex || '' });
+    const orden = { 'Crítica': 0, 'Documento': 1, 'Media': 2, 'Leve': 3 }; E.al.sort((a, b) => orden[a.nivel] - orden[b.nivel]);
+    const crit = E.al.some(a => a.nivel === 'Crítica'), med = E.al.some(a => a.nivel === 'Media' || a.nivel === 'Documento');
+    E.resultado = crit ? 'NO APTO' : med ? 'APTO CON OBSERVACIONES' : 'APTO';
+    E.mensaje = crit ? 'El equipo NO debe operar hasta corregir las fallas críticas. Avisa de inmediato a tu jefatura.' : med ? 'Puede operar con precaución. Las observaciones deben corregirse pronto.' : '¡Equipo en buenas condiciones! Buen trabajo revisándolo.';
+    return E;
+  };
+  const _obj2 = objetivo;
+  objetivo = function () { const r = _obj2();
+    if (S.paso === 2 && TIPOS[S.tipo] && TIPOS[S.tipo].km && hvDue() && DF[HVK] && r === q('#bNext')) {
+      if (!S.hvF) return q('#hvf'); if (!S.hvAn) return q('#hvan'); if (S.hvAn === 'si' && !(S.hvEx || '').trim()) return q('#hvex'); }
+    return r; };
+
   render();
 })();
