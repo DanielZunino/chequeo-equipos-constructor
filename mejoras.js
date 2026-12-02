@@ -304,14 +304,14 @@
   const RE_JEF = /gerente|encargad|jefe|supervisor|administrador/i;
   function deSucursal() {
     const suc = eqSuc(), L = (S.enc || []).filter(g => g.sucursal !== 'Todas' && RE_JEF.test(g.cargo)).map(g => ({ g, s: sucScore(g.sucursal, suc) })).filter(x => x.s > 0);
-    const max = L.reduce((m, x) => Math.max(m, x.s), 0); return L.filter(x => x.s === max).map(x => x.g);
+    const max = L.reduce((m, x) => Math.max(m, x.s), 0), gs = g => /(gerente|encargad[oa])\s+(de\s+)?sucursal/i.test(g.cargo) ? 0 : 1; return L.filter(x => x.s === max).map(x => x.g).sort((p, q) => gs(p) - gs(q));
   }
   const fila = g => { const on = S.rep.indexOf(g.key) >= 0, lock = g.sucursal === 'Todas';
     return '<div class="who ' + (on ? 'on' : '') + ' ' + (lock ? 'lock' : '') + '" onclick="' + (lock ? '' : 'togRep(\'' + g.key + '\')') + '"><div class="ck">' + (on ? '✓' : '') + '</div><div><b>' + esc(g.nombre) + '</b><span>' + esc(g.cargo) + (g.sucursal && g.sucursal !== 'Todas' ? ' · ' + esc(g.sucursal) : '') + (g.resp ? ' · <b style="color:var(--ok)">su jefatura</b>' : '') + (lock ? ' · recibe siempre el informe' : '') + (!g.mail ? ' · <b style="color:var(--warn)">sin correo en la planilla</b>' : '') + '</span></div></div>'; };
   window.vReporte = function () {
     const fijos = (S.enc || []).filter(g => g.sucursal === 'Todas'), suc = deSucursal();
     if (S._repPat !== S.patente) {
-      S._repPat = S.patente; const ger = suc.filter(g => /gerente/i.test(g.cargo) && !/general/i.test(g.cargo)), pre = ger.length ? ger : suc.filter(g => /encargad|jefe/i.test(g.cargo));
+      S._repPat = S.patente; const pre = suc.filter(g => /(gerente|encargad[oa])\s+(de\s+)?sucursal/i.test(g.cargo));
       S.rep = fijos.map(g => g.key).concat((S.enc || []).filter(g => g.resp).map(g => g.key), pre.map(g => g.key)).filter((x, i, a) => a.indexOf(x) === i);
     }
     const vistos = fijos.concat(suc).map(g => g.key);
