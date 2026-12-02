@@ -350,5 +350,55 @@
   window.descartaEquipo = function () { try { localStorage.removeItem('cc_ult_' + rutKey(S.rut)); } catch (e) {} render(); VOZ.say('Listo. Elija el equipo que va a revisar.'); };
   const _say3 = VOZ.say; VOZ.say = function (t, e) { if (S.persona && typeof t === 'string') { const f = S.persona.nombre.split(' ')[0]; if (t.indexOf('Hola ' + f + '.') === 0) t = 'Hola ' + pila(S.persona.nombre) + '.' + t.slice(('Hola ' + f + '.').length); } return _say3(t, e); };
 
+
+  // ---------- patentes escritas a mano: quedan grabadas al tiro en el sistema (hoja Equipos) para todos
+  const _pick4 = window.pickPat;
+  window.pickPat = async function (v, manual) {
+    if (manual && v && v !== '__otra') v = patKey(v);
+    await _pick4(v, manual);
+    const k = patKey(S.patente);
+    if (manual && k && S.tipo && !(S.equipos || []).some(x => patKey(x.p) === k)) {
+      S.equipos.push({ p: k, t: S.tipo, m: S.marca || '', s: S.sucursal || '', f: '', res: '', al: 0 }); render();
+      api({ nuevo: k, tipo: S.tipo, rut: S.rut }).then(d => { if (d && d.nuevo) toast('✅ Patente ' + k + ' grabada en el sistema', true); }).catch(() => {});
+    }
+  };
+
+  // ---------- manito que indica en orden lo que hay que hacer
+  const stM = document.createElement('style');
+  stM.textContent = '#mano{position:absolute;z-index:40;font-size:38px;line-height:1;pointer-events:none;filter:drop-shadow(0 3px 4px #0006);display:none}#mano span{display:inline-block;animation:manoB .9s ease-in-out infinite}@keyframes manoB{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}#mano.ab span{animation-name:manoA}@keyframes manoA{0%,100%{transform:translateY(0)}50%{transform:translateY(9px)}}';
+  document.head.appendChild(stM);
+  const mano = document.createElement('div'); mano.id = 'mano'; mano.innerHTML = '<span>👆</span>'; document.body.appendChild(mano);
+  const q = s => document.querySelector(s), visible = el => el && !el.classList.contains('hide') && el.getBoundingClientRect().width > 0;
+  function objetivo() {
+    const p = S.paso, next = q('#bNext');
+    if (S.enviando || p >= pasoFin()) return null;
+    if (p === 0) { const r = q('#rut'); return r && rutKey(r.value).length < 7 ? r : q('#bRut'); }
+    if (p === 1) { if (!S.tipo) return q('#app .eq'); if (S.tipo === 'grua' && !S.energia) return q('#app .chip'); return next; }
+    if (p === 2) {
+      if (!patKey(S.patente) || S.patente === '__otra') { const pt = q('#pat'); return visible(pt) ? pt : q('#selPat'); }
+      if (!S.km) return q('#app input[oninput*="S.km="]');
+      if (TIPOS[S.tipo] && TIPOS[S.tipo].km) {
+        for (const k of KD) { const s = estDoc(k); if ((s === 'falta' || s === 'edit') && (!S[k] || !DF[k])) { const box = q('#doc-' + k); if (!box) continue; return !S[k] ? box.querySelector('input[type=date]') : box.querySelector('.upb'); } }
+        if (hvDue() && !DF[HVK]) { const h = q('#hv .upb'); if (h) return h; }
+      }
+      return next;
+    }
+    if (p < pasoResumen()) { const b = bloques()[p - 3]; if (b) for (const it of b.items) { const k = b.id + '.' + it.id, v = S.res[k], box = q('#it-' + k.replace('.', '-')); if (!box) continue;
+      if (!v) return box.querySelector('.opts'); if ((v === 'R' || v === 'M') && !(S.com[k] || '').trim()) return box.querySelector('textarea'); }
+      return next; }
+    if (p === pasoReporte() && !S.firma) return q('#cv');
+    return next;
+  }
+  function ponMano() {
+    let el = null; try { el = objetivo(); } catch (e) {}
+    if (!visible(el)) { mano.style.display = 'none'; return; }
+    const r = el.getBoundingClientRect(), fijo = !!el.closest('#foot');
+    mano.style.position = fijo ? 'fixed' : 'absolute'; mano.className = fijo ? 'ab' : ''; mano.firstChild.textContent = fijo ? '👇' : '👆';
+    const x = r.left + r.width / 2 - 18 + (fijo ? 0 : scrollX), y = (fijo ? r.top - 46 : r.bottom - 8 + scrollY);
+    mano.style.left = Math.max(4, Math.min(innerWidth - 44, x)) + 'px'; mano.style.top = y + 'px'; mano.style.display = 'block';
+  }
+  setInterval(ponMano, 600); addEventListener('scroll', ponMano, { passive: true }); addEventListener('resize', ponMano);
+  document.addEventListener('click', () => setTimeout(ponMano, 60), true); document.addEventListener('input', () => setTimeout(ponMano, 60), true);
+
   render();
 })();
