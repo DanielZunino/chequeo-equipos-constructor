@@ -2,7 +2,8 @@
    - Documentos: foto + fecha SOLO la primera vez; silencio mientras estén vigentes; aviso a 15 días; se piden de nuevo al vencer.
    - Identificación más corta (RUT recordado, equipo de siempre, marca y rampla recordadas).
    - Plataforma fluida (sin recargar la pantalla en cada toque, sin saltos al inicio).
-   - Envío en cola: funciona sin internet, por partes, con reintentos y sin duplicados. */
+   - Envío en cola: funciona sin internet, por partes, con reintentos y sin duplicados.
+   - 02-12-2026: documentos en foto o PDF, certificado de anotaciones cada 3 meses, destinatarios fijos + sucursal + buscador, firma más alta. */
 (function () {
   'use strict';
   if (typeof S === 'undefined' || typeof render !== 'function' || typeof LS === 'undefined') return;
@@ -196,7 +197,7 @@
   function vDocs() {
     if (!TIPOS[S.tipo].km) return '';
     const todo = KD.every(k => estDoc(k) === 'ok');
-    return '<div class="card" id="docs"><h3>📄 Documentos del vehículo</h3><p class="m">' + (todo ? '✅ Tus documentos ya están respaldados y vigentes: no hace falta subirlos otra vez.' : 'Saca una foto a cada documento y anota su vencimiento. Se pide <b>solo esta vez</b>; después el sistema te avisa 15 días antes de que venza.') + '</p>' +
+    return '<div class="card" id="docs"><h3>📄 Documentos del vehículo</h3><p class="m">' + (todo ? '✅ Tus documentos ya están respaldados y vigentes: no hace falta subirlos otra vez.' : 'Saque una foto o adjunte el PDF de cada documento y anote su vencimiento. Se pide <b>solo esta vez</b>; después el sistema te avisa 15 días antes de que venza.') + '</p>' +
       KD.map(k => '<div class="doc" id="doc-' + k + '">' + vDoc(k) + '</div>').join('') + '</div>';
   }
   const pintaDoc = k => { const e = document.getElementById('doc-' + k); if (e) e.innerHTML = vDoc(k); guarda(); };
@@ -226,7 +227,7 @@
     const fotos = Object.keys(S.fotos).map(k => { const [b, i] = k.split('.'), bb = bl.find(x => x.id === b), it = bb && bb.items.find(x => x.id === i); return { item: it ? it.t : k, b64: S.fotos[k] }; });
     const body = { envio: id, rut: S.rut, nombre: S.persona.nombre, cargo: S.persona.cargo, sucursal: S.sucursal, tipo: S.tipo, energia: S.energia ? { gas: 'Gas', electrica: 'Eléctrica', diesel: 'Diésel' }[S.energia] : '',
       patente: S.patente, marca: S.marca, rampla: patKey(S.rampla), km: S.km, prox: S.prox, soap: S.soap, permiso: S.permiso, rt: S.rt, lic: S.persona.lic, licVence: S.persona.licVence,
-      resultado: E.resultado, mensaje: E.mensaje, pct: E.pct, aseo: E.aseo, alertas: E.al, okItems: E.okItems, obs: S.obs, reportar: S.rep, firma: S.firma, fotos, docFotos: TIPOS[S.tipo].km ? Object.assign({}, DF) : {},
+      resultado: E.resultado, mensaje: E.mensaje, pct: E.pct, aseo: E.aseo, alertas: E.al, okItems: E.okItems, obs: S.obs, reportar: S.rep, firma: S.firma, fotos, docFotos: TIPOS[S.tipo].km ? docsOut() : {}, hojaVida: hvOut(),
       ind: (() => { const I = indicadores(); return { rec: I.recTxt || '', litros: S.litros || '', rend: I.rend || '', unidad: I.unidad || '', prom: I.prom || '', faltan: I.faltan == null ? '' : I.faltan, faltanTxt: I.faltanTxt || '', fechaEst: I.fechaEst || '' }; })(),
       bloques: bl.map(b => ({ t: b.t, items: b.items.map(it => ({ t: it.t, crit: it.crit, v: S.res[b.id + '.' + it.id] || '', c: S.com[b.id + '.' + it.id] || '' })) })) };
     if (S.tipo === 'tracto' && S.rampla) { try { _setItem.call(localStorage, 'cc_rampla_' + patKey(S.patente), patKey(S.rampla)); } catch (e) {} }
@@ -240,5 +241,100 @@
 
   // ---------- abrir sin internet (service worker)
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  // ======================================================================
+  // MEJORAS 02-12-2026 · Creado por Daniel Zunino · Integra Prevención SpA
+  // - Documentos: sacar foto o adjuntar archivo (foto o PDF).
+  // - Certificado de anotaciones vigentes del conductor: se pide cada 3 meses.
+  // - A quién se reporta: fijos + encargados de la sucursal del equipo + buscador de la nómina.
+  // - Firma más alta. Íconos más claros.
+  // ======================================================================
+  const st2 = document.createElement('style');
+  st2.textContent = 'canvas#cv{height:240px!important}.up{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.upb{display:flex;align-items:center;justify-content:center;gap:6px;border:2px dashed #90A4AE;border-radius:12px;padding:11px 6px;font-weight:800;font-size:14px;color:#16426F;cursor:pointer;background:#fff;text-align:center}.upimg{display:block;max-height:120px;border-radius:10px;margin-top:8px}.pdfok{margin-top:8px;background:#E3F4E4;color:#2E7D32;font-weight:800;border-radius:10px;padding:9px 12px}.sec{font-size:12.5px;font-weight:800;color:#64748B;text-transform:uppercase;letter-spacing:.4px;margin:14px 0 6px}.busca{margin-top:6px}.res .who{border-style:dashed}';
+  document.head.appendChild(st2);
+
+  // ---------- íconos más claros
+  const ICO = { patas: '🔧', horquillas: '🏗️', cortinas: '🚛', a_cabina: '🚫', a_pedales: '🧽', a_ruedas: '🛞', cilindro: '🛢️', valvula: '💨' };
+  try { [].concat(B_CAMION, [B_CARGA_A4, B_ENGANCHE_A5], B_GRUA, Object.values(B_ENERGIA)).filter(Boolean).forEach(b => (b.items || []).forEach(it => { if (ICO[it.id]) it.e = ICO[it.id]; })); } catch (e) {}
+
+  // ---------- subir documento: foto o archivo (imagen o PDF)
+  const MAXPDF = 8 * 1024 * 1024, HVK = '_hv';
+  const leeArchivo = file => {
+    if (/pdf/i.test(file.type) || /\.pdf$/i.test(file.name || '')) {
+      if (file.size > MAXPDF) return Promise.reject('grande');
+      return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok('PDF:' + String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(file); });
+    }
+    return comprime(file, 1400, 0.72);
+  };
+  const upBtns = (k, fn) => '<div class="up"><label class="upb">📷 Sacar foto<input type="file" accept="image/*" capture="environment" class="hide" onchange="' + fn + '(\'' + k + '\',this)"></label><label class="upb">📎 Adjuntar archivo<input type="file" accept="image/*,application/pdf" class="hide" onchange="' + fn + '(\'' + k + '\',this)"></label></div>';
+  const prev = f => !f ? '' : String(f).indexOf('PDF:') === 0 ? '<div class="pdfok">📄 PDF adjunto ✓</div>' : '<img class="upimg" src="data:image/jpeg;base64,' + f + '">';
+  const errArch = e => alertaUI(e === 'grande' ? 'El PDF es muy pesado (máximo 8 MB). Saque una foto en su lugar.' : 'No se pudo leer el archivo. Intente de nuevo.');
+  vDoc = function (k) {
+    const e = estDoc(k), inf = infoDoc(k), dv = dias(S[k]), f = DF[k], t = NOMD[k];
+    if (e === 'ok') return '<div class="docok"><b>✅ ' + t + '</b><div class="small mut">Vigente hasta ' + esc(S[k]) + ' · respaldo guardado' + (inf && inf.resp !== true ? ' · <a href="' + esc(inf.resp) + '" target="_blank">ver</a>' : '') + '</div><button class="why" onclick="docEditar(\'' + k + '\')">Renovar documento</button></div>';
+    if (e === 'pronto') return '<div class="docw"><b>⚠️ ' + t + '</b> <span class="badge b-w">vence en ' + dv + ' días</span><div class="small">Vence el ' + esc(S[k]) + '. Cuando lo renueve, suba el nuevo.</div><button class="btn gh" style="padding:9px;font-size:14px;margin-top:6px" onclick="docEditar(\'' + k + '\')">⬆️ Subir documento renovado</button></div>';
+    return '<label class="l">' + t + ' <span id="b-' + k + '">' + badgeF(S[k]) + '</span></label><input type="date" value="' + iso(S[k]) + '" onchange="fechaDoc(\'' + k + '\',this.value)">' + upBtns(k, 'fotoDoc') +
+      (f ? prev(f) : '<div class="small mut" style="margin-top:4px">Foto o PDF · obligatorio solo esta vez</div>') + (docEdit[k] ? '<button class="why" onclick="docCancelar(\'' + k + '\')">Cancelar</button>' : '');
+  };
+  window.fotoDoc = (k, inp) => { const file = inp.files && inp.files[0]; if (!file) return; leeArchivo(file).then(b => { DF[k] = b; const el = document.getElementById('doc-' + k); if (el) el.innerHTML = vDoc(k); guarda(); }).catch(errArch); };
+
+  // ---------- certificado de anotaciones vigentes (cada 3 meses)
+  const hvDue = () => !S.hv || !S.hv.vence || dias(S.hv.vence) <= 0;
+  function vHV() {
+    if (!TIPOS[S.tipo] || !TIPOS[S.tipo].km) return '';
+    const f = DF[HVK], tit = '<h3>🪪 Certificado de anotaciones vigentes</h3>';
+    if (!hvDue() && !f) { const dv = dias(S.hv.vence); return '<div class="card" id="hv">' + tit + '<div class="docok"><b>✅ Al día</b><div class="small mut">Subido el ' + esc(S.hv.f) + ' · se pedirá de nuevo el ' + esc(S.hv.vence) + (dv <= 15 ? ' (en ' + dv + ' días)' : '') + '</div></div></div>'; }
+    return '<div class="card" id="hv">' + tit + '<p class="m">' + (S.hv ? 'Ya pasaron 3 meses desde el último. ' : '') + 'Suba su <b>certificado de anotaciones vigentes</b> (hoja de vida del conductor). Se pide <b>cada 3 meses</b>. Se saca gratis en www.registrocivil.cl.</p>' + upBtns(HVK, 'fotoHV') + (f ? prev(f) : '') + '</div>';
+  }
+  window.fotoHV = (k, inp) => { const file = inp.files && inp.files[0]; if (!file) return; leeArchivo(file).then(b => { DF[HVK] = b; const el = document.getElementById('hv'); if (el) el.outerHTML = vHV(); guarda(); VOZ.say('Listo, certificado agregado.'); }).catch(errArch); };
+  const _vDocs2 = vDocs; vDocs = function () { return _vDocs2() + vHV(); };
+  window.docsOut = () => { const o = {}; KD.forEach(k => { const v = DF[k]; if (v) o[k] = String(v).indexOf('PDF:') === 0 ? { b64: String(v).slice(4), mime: 'application/pdf' } : v; }); return o; };
+  window.hvOut = () => { const v = DF[HVK]; if (!v || !TIPOS[S.tipo] || !TIPOS[S.tipo].km) return null; const pdf = String(v).indexOf('PDF:') === 0;
+    S.hv = { f: dd(new Date()), vence: dd(new Date(Date.now() + 90 * 864e5)) }; return { b64: pdf ? String(v).slice(4) : v, mime: pdf ? 'application/pdf' : 'image/jpeg' }; };
+  const _api2 = window.api; window.api = async function (p) { const d = await _api2(p); if (p && p.rut && d && d.ok) S.hv = d.hojaVida || null; return d; };
+  const _val2 = window.validar;
+  window.validar = function () { const e = _val2(); if (e) return e;
+    if (S.paso === 2 && TIPOS[S.tipo] && TIPOS[S.tipo].km && hvDue() && !DF[HVK]) { const el = document.getElementById('hv'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); return 'Falta el certificado de anotaciones vigentes. Se pide cada 3 meses.'; }
+    return ''; };
+
+  // ---------- a quién se reporta: fijos + encargados de la sucursal del equipo + buscador
+  const tk = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ').filter(w => w.length > 1 && ['de', 'del', 'la', 'las', 'los', 'el', 'y'].indexOf(w) < 0);
+  const sucScore = (a, b) => { const A = tk(a), B = tk(b); if (!A.length || !B.length) return 0; const ab = A.every(w => B.indexOf(w) >= 0), ba = B.every(w => A.indexOf(w) >= 0); return ab && ba ? 2 : (ab || ba) ? 1 : 0; };
+  const eqSuc = () => { const e = (S.equipos || []).find(x => patKey(x.p) === patKey(S.patente)); return (S.eqInfo && S.eqInfo.ultimo && S.eqInfo.ultimo.suc) || (e && e.s) || S.sucursal || ''; };
+  const RE_JEF = /gerente|encargad|jefe|supervisor|administrador/i;
+  function deSucursal() {
+    const suc = eqSuc(), L = (S.enc || []).filter(g => g.sucursal !== 'Todas' && RE_JEF.test(g.cargo)).map(g => ({ g, s: sucScore(g.sucursal, suc) })).filter(x => x.s > 0);
+    const max = L.reduce((m, x) => Math.max(m, x.s), 0); return L.filter(x => x.s === max).map(x => x.g);
+  }
+  const fila = g => { const on = S.rep.indexOf(g.key) >= 0, lock = g.sucursal === 'Todas';
+    return '<div class="who ' + (on ? 'on' : '') + ' ' + (lock ? 'lock' : '') + '" onclick="' + (lock ? '' : 'togRep(\'' + g.key + '\')') + '"><div class="ck">' + (on ? '✓' : '') + '</div><div><b>' + esc(g.nombre) + '</b><span>' + esc(g.cargo) + (g.sucursal && g.sucursal !== 'Todas' ? ' · ' + esc(g.sucursal) : '') + (g.resp ? ' · <b style="color:var(--ok)">su jefatura</b>' : '') + (lock ? ' · recibe siempre el informe' : '') + (!g.mail ? ' · <b style="color:var(--warn)">sin correo en la planilla</b>' : '') + '</span></div></div>'; };
+  window.vReporte = function () {
+    const fijos = (S.enc || []).filter(g => g.sucursal === 'Todas'), suc = deSucursal();
+    if (S._repPat !== S.patente) {
+      S._repPat = S.patente; const ger = suc.filter(g => /gerente/i.test(g.cargo) && !/general/i.test(g.cargo)), pre = ger.length ? ger : suc.filter(g => /encargad|jefe/i.test(g.cargo));
+      S.rep = fijos.map(g => g.key).concat((S.enc || []).filter(g => g.resp).map(g => g.key), pre.map(g => g.key)).filter((x, i, a) => a.indexOf(x) === i);
+    }
+    const vistos = fijos.concat(suc).map(g => g.key);
+    const extra = (S.enc || []).filter(g => S.rep.indexOf(g.key) >= 0 && vistos.indexOf(g.key) < 0);
+    return '<div class="card"><div class="bh"><div class="ic">📤</div><div><h2>¿A quién se le envía el informe?</h2><div class="mut small">Toque para marcar o desmarcar</div></div></div>' +
+      '<div class="sec">Siempre reciben el informe</div>' + fijos.map(fila).join('') +
+      (suc.length ? '<div class="sec">Sucursal del equipo · ' + esc(eqSuc()) + '</div>' + suc.map(fila).join('') : '') +
+      '<div id="repadd">' + (extra.length ? '<div class="sec">Agregados por usted</div>' + extra.map(fila).join('') : '') + '</div>' +
+      '<div class="sec">Agregar a otra persona</div><input class="busca" id="busca" placeholder="🔎 Escriba nombre, cargo o sucursal" autocomplete="off" oninput="buscaRep(this.value)"><div id="repres" class="res"></div></div>' +
+      '<div class="card"><h3>✍️ Su firma</h3><p class="m">Firma que revisó el equipo y que lo informado es real.</p><canvas id="cv"></canvas><button class="why" onclick="borraFirma()">Borrar firma</button></div>';
+  };
+  window.buscaRep = function (q) {
+    const box = document.getElementById('repres'); if (!box) return; const Q = tk(q); if (!Q.length || String(q).trim().length < 2) { box.innerHTML = ''; return; }
+    const L = (S.enc || []).filter(g => S.rep.indexOf(g.key) < 0 && (() => { const T = tk(g.nombre + ' ' + g.cargo + ' ' + g.sucursal); return Q.every(w => T.some(x => x.indexOf(w) === 0)); })()).slice(0, 8);
+    box.innerHTML = L.length ? L.map(g => '<div class="who" onclick="addRep(\'' + g.key + '\')"><div class="ck" style="color:#16426F;border-color:#16426F">+</div><div><b>' + esc(g.nombre) + '</b><span>' + esc(g.cargo) + (g.sucursal ? ' · ' + esc(g.sucursal) : '') + (!g.mail ? ' · <b style="color:var(--warn)">sin correo</b>' : '') + '</span></div></div>').join('') : '<div class="mut small" style="padding:6px 2px">No se encontró en la nómina.</div>';
+  };
+  window.addRep = function (k) {
+    if (S.rep.indexOf(k) < 0) S.rep.push(k);
+    const fijos = (S.enc || []).filter(g => g.sucursal === 'Todas'), vistos = fijos.concat(deSucursal()).map(g => g.key), extra = (S.enc || []).filter(g => S.rep.indexOf(g.key) >= 0 && vistos.indexOf(g.key) < 0);
+    const a = document.getElementById('repadd'); if (a) a.innerHTML = extra.length ? '<div class="sec">Agregados por usted</div>' + extra.map(fila).join('') : '';
+    const b = document.getElementById('busca'); if (b) b.value = ''; const r = document.getElementById('repres'); if (r) r.innerHTML = '';
+    guarda(); VOZ.say('Agregado.');
+  };
+
   render();
 })();
