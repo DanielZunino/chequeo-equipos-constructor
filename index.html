@@ -273,7 +273,7 @@ function vRut() {
   ${hay ? `<div class="card"><h3>📝 Tienes un chequeo sin terminar</h3><p class="m">${esc(bor.persona.nombre)} · ${esc(TIPOS[bor.tipo] ? TIPOS[bor.tipo].t : '')} ${esc(patKey(bor.patente))}</p><button class="btn" onclick="seguir()">Continuar donde quedé</button><div style="height:8px"></div><button class="btn gh" onclick="descartar()">Empezar uno nuevo</button></div>` : ''}
   <div class="card"><label class="l" for="rut">Ingresa tu RUT</label><input id="rut" inputmode="text" autocomplete="off" placeholder="12.345.678-9" value="${esc(S.rut)}">
   <div id="err" class="info x hide"></div><div style="height:12px"></div><button class="btn am" id="bRut" onclick="buscarRut()">Comenzar</button></div>
-  <div class="pie">Creado por Daniel Zunino · Integra Prevención SpA</div>`;
+  <div class="pie">Creado por Daniel Zunino</div>`;
 }
 function seguir() { try { Object.assign(S, JSON.parse(localStorage.getItem(LS))); } catch (e) {} render(); }
 function descartar() { try { localStorage.removeItem(LS); } catch (e) {} render(); }
@@ -486,7 +486,7 @@ function vFin() {
   <p class="m">Código <b>${esc(f.codigo)}</b>${f.enviados && f.enviados.length ? '<br>Informe enviado a: ' + esc(f.enviados.join(', ')) : ''}${f.sinCorreo && f.sinCorreo.length ? '<br><span style="color:var(--warn)">Sin correo en planilla: ' + esc(f.sinCorreo.join(', ')) + ' (avísales tú)</span>' : ''}</p>
   ${f.resultado === 'NO APTO' ? '<div class="info x" style="text-align:left">🛑 <b>No operes este equipo.</b> Avisa de inmediato a tu jefatura.</div><div style="height:10px"></div>' : ''}
   <a class="btn" href="${esc(f.link)}" target="_blank" style="text-decoration:none">📄 Ver informe PDF</a><div style="height:10px"></div>
-  <button class="btn gh" onclick="nuevo()">Revisar otro equipo</button></div><div class="pie">Creado por Daniel Zunino · Integra Prevención SpA</div>`;
+  <button class="btn gh" onclick="nuevo()">Revisar otro equipo</button></div><div class="pie">Creado por Daniel Zunino</div>`;
 }
 function nuevo() { Object.assign(S, { paso: 1, tipo: '', energia: '', patente: '', marca: '', rampla: '', km: '', prox: '', soap: '', permiso: '', rt: '', litros: '', eqInfo: null, res: {}, com: {}, fotos: {}, obs: '', firma: '', fin: null }); render(); }
 
