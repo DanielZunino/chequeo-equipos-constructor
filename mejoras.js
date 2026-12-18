@@ -472,3 +472,16 @@
 
   render();
 })();
+
+// 18-12-2026: al retomar un chequeo sin terminar se actualizan los datos del operador (licencia, capacitaciones) desde la planilla
+(function () {
+  const refresca = async () => {
+    if (!S.persona || !S.rut) return;
+    try { const d = await api({ rut: S.rut }); if (!d || !d.ok || d._cache || !d.persona) return;
+      S.persona = d.persona; S.capac = d.capac || S.capac;
+      const y = window.scrollY, f = S.firma; render(); S.firma = f; window.scrollTo(0, y);
+    } catch (e) {}
+  };
+  const _seg = window.seguir;
+  window.seguir = async function () { await _seg.apply(this, arguments); refresca(); };
+})();
