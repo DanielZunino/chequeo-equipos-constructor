@@ -129,7 +129,7 @@
   window.todoBien = function (bid) { const b = bloques().find(x => x.id === bid); b.items.forEach(it => { const k = bid + '.' + it.id; if (!S.res[k]) { S.res[k] = 'B'; pintaItem(k); } }); guarda(); };
   const phHtml = k => { const f = S.fotos[k]; return '<label>📷 ' + (f ? 'Cambiar foto' : 'Agregar foto') + '<input type="file" accept="image/*" capture="environment" class="hide" onchange="foto(\'' + k + '\',this)"></label>' + (f ? '<img src="data:image/jpeg;base64,' + f + '">' : ''); };
   window.foto = function (k, inp) { const file = inp.files && inp.files[0]; if (!file) return;
-    if (!S.fotos[k] && Object.keys(S.fotos).length >= 6) { alertaUI('Máximo 6 fotos por chequeo.'); return; }
+    if (!S.fotos[k] && Object.keys(S.fotos).length >= 20) { alertaUI('Máximo 20 fotos por chequeo.'); return; }   // 23-12-2026: antes 6
     comprime(file, 900, 0.65).then(b => { S.fotos[k] = b; const ph = document.querySelector('#it-' + k.replace('.', '-') + ' .ph'); if (ph) ph.innerHTML = phHtml(k); guarda(); }).catch(() => alertaUI('No se pudo leer la foto. Intenta de nuevo.')); };
   window.togRep = function (k) { const i = S.rep.indexOf(k); if (i >= 0) S.rep.splice(i, 1); else S.rep.push(k); const on = S.rep.indexOf(k) >= 0;
     document.querySelectorAll('.who:not(.lock)').forEach(w => { if ((w.getAttribute('onclick') || '').indexOf("'" + k + "'") >= 0) { w.classList.toggle('on', on); w.querySelector('.ck').textContent = on ? '✓' : ''; } }); guarda(); };
